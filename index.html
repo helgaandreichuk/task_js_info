@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Мини-калькулятор на JavaScript</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #dceeff;
+            color: #12263f;
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        .presentation-container { position: relative; width: 100%; height: 100%; overflow: hidden; }
+
+        .slides {
+            display: flex;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.5s ease-in-out;
+        }
+
+        .slide-input {
+            width: 56px;
+            background: transparent;
+            border: none;
+            border-bottom: 1px dashed rgba(23, 78, 133, 0.45);
+            color: #17324f;
+            font-size: 0.9rem;
+            font-family: inherit;
+            text-align: center;
+            outline: none;
+            cursor: text;
+            -moz-appearance: textfield;
+        }
+
+        .slide-input:focus {
+            border-bottom: 1px solid #2196f3;
+            background: rgba(33, 150, 243, 0.10);
+            border-radius: 6px 6px 0 0;
+        }
+
+        .slide-input::-webkit-outer-spin-button,
+        .slide-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+        .slide {
+            min-width: 100%;
+            height: 100%;
+            overflow: hidden;
+            padding: 3rem 4rem;
+            background: linear-gradient(135deg, #eaf6ff, #cfe8ff, #e3f2fd);
+            scrollbar-width: thin;
+            scrollbar-color: #7cb8e8 #dbeaf8;
+        }
+
+        .slide::-webkit-scrollbar { width: 8px; }
+        .slide::-webkit-scrollbar-track { background: #dbeaf8; }
+        .slide::-webkit-scrollbar-thumb { background: #7cb8e8; border-radius: 10px; }
+
+        .slide-content {
+            max-width: 1200px;
+            max-height: 100%;
+            overflow-y: auto;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.75);
+            backdrop-filter: blur(8px);
+            border-radius: 32px;
+            padding: 2.5rem;
+            box-shadow: 0 25px 45px rgba(23, 78, 133, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.9);
+        }
+
+        .slide-content::-webkit-scrollbar { width: 8px; }
+        .slide-content::-webkit-scrollbar-track { background: #dbeaf8; border-radius: 10px; }
+        .slide-content::-webkit-scrollbar-thumb { background: #7cb8e8; border-radius: 10px; }
+
+        h1 {
+            font-size: 3.5rem;
+            background: linear-gradient(135deg, #0d47a1, #42a5f5);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 1.5rem;
+            letter-spacing: -0.02em;
+        }
+
+        h2 {
+            font-size: 2.2rem;
+            color: #0d47a1;
+            border-left: 6px solid #2196f3;
+            padding-left: 20px;
+            margin: 1.5rem 0 1rem 0;
+        }
+
+        h3 { font-size: 1.6rem; color: #173a5e; margin: 1rem 0 0.8rem; }
+
+        .title-slide h1 { font-size: 4.2rem; text-align: center; margin-top: 2rem; }
+        .title-slide .sub { text-align: center; font-size: 1.5rem; color: #43617f; margin-top: 1rem; }
+
+        p, li { font-size: 1.2rem; line-height: 1.5; margin-bottom: 0.75rem; color: #17324f; }
+        ul, ol, .code-block { margin: 1rem 0 1rem 1.5rem; }
+        li { margin-bottom: 0.5rem; }
+
+        .code-block, pre {
+            background: #ffffff;
+            padding: 1rem;
+            border-radius: 16px;
+            font-family: 'Courier New', monospace;
+            font-size: 1rem;
+            border-left: 4px solid #2196f3;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-break: break-word;
+            margin: 1rem 0;
+            color: #12314f;
+            box-shadow: 0 4px 12px rgba(23, 78, 133, 0.08);
+        }
+
+        code {
+            font-family: 'Courier New', monospace;
+            background: rgba(33, 150, 243, 0.15);
+            color: #0b3f6b;
+            padding: 0.2rem 0.4rem;
+            border-radius: 8px;
+            font-size: 0.95rem;
+        }
+
+        .badge {
+            background: #2196f3;
+            color: #fff;
+            padding: 0.2rem 0.8rem;
+            border-radius: 30px;
+            display: inline-block;
+            font-size: 0.9rem;
+            margin: 0 0.3rem 1rem 0.3rem;
+        }
+
+        .task-card {
+            background: rgba(33, 150, 243, 0.08);
+            border-radius: 24px;
+            padding: 1.5rem;
+            margin: 1.2rem 0;
+            border: 1px solid rgba(33, 150, 243, 0.35);
+        }
+
+        .task-card h3 { color: #0d47a1; margin-top: 0; }
+
+        .answer-container {
+            margin-top: 1rem;
+            border-top: 1px dashed rgba(33, 150, 243, 0.45);
+            padding-top: 1rem;
+        }
+
+        .answer-content {
+            background: #eef7ff;
+            border: 1px solid rgba(33, 150, 243, 0.25);
+            border-radius: 16px;
+            padding: 1rem;
+            display: none;
+        }
+
+        .answer-content.visible { display: block; }
+
+        .unlock-btn {
+            background: #2196f3;
+            border: none;
+            color: white;
+            font-size: 0.9rem;
+            padding: 0.5rem 1rem;
+            border-radius: 40px;
+            cursor: pointer;
+            margin-top: 0.5rem;
+            transition: 0.2s;
+        }
+
+        .unlock-btn:hover { background: #1976d2; transform: scale(1.02); }
+
+        .answer-label {
+            font-size: 0.9rem;
+            color: #5b7894;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .grid-demo {
+            display: grid;
+            background: #dcecfb;
+            gap: 16px;
+            padding: 16px;
+            border-radius: 24px;
+            margin: 1rem 0;
+        }
+
+        .two-col { grid-template-columns: 1fr 1fr; align-items: center; }
+        .three-col { grid-template-columns: repeat(3, 1fr); }
+
+        .dialog-mock {
+            background: #ffffff;
+            border-radius: 14px;
+            padding: 1rem 1.2rem;
+            box-shadow: 0 8px 20px rgba(13, 71, 161, 0.12);
+            border: 1px solid rgba(33, 150, 243, 0.25);
+            text-align: left;
+        }
+
+        .dialog-title {
+            font-size: 0.85rem;
+            color: #5b7894;
+            margin-bottom: 0.4rem;
+            font-weight: 600;
+        }
+
+        .dialog-text {
+            font-size: 0.95rem;
+            color: #12263f;
+            margin-bottom: 0.8rem;
+        }
+
+        .dialog-input {
+            width: 100%;
+            padding: 0.45rem 0.7rem;
+            border: 2px solid #2196f3;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            margin-bottom: 0.8rem;
+            background: #f5faff;
+            color: #12263f;
+        }
+
+        .dialog-btns {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+
+        .dialog-btn-ok {
+            background: #2196f3;
+            color: #fff;
+            border: none;
+            padding: 0.35rem 1.1rem;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: bold;
+        }
+
+        .dialog-btn-cancel {
+            background: #e3effa;
+            color: #17324f;
+            border: none;
+            padding: 0.35rem 0.9rem;
+            border-radius: 6px;
+            font-size: 0.85rem;
+        }
+
+        .nav-controls {
+            position: fixed;
+            bottom: 25px;
+            right: 25px;
+            display: flex;
+            gap: 12px;
+            z-index: 100;
+        }
+
+        .nav-btn {
+            background: rgba(33, 150, 243, 0.92);
+            border: none;
+            color: white;
+            font-size: 1.4rem;
+            font-weight: bold;
+            padding: 12px 24px;
+            border-radius: 60px;
+            cursor: pointer;
+            backdrop-filter: blur(8px);
+            transition: 0.2s;
+            box-shadow: 0 4px 12px rgba(23, 78, 133, 0.25);
+        }
+
+        .nav-btn:hover { background: #1976d2; transform: scale(1.02); }
+
+        .slide-number {
+            position: fixed;
+            bottom: 25px;
+            left: 25px;
+            background: rgba(255, 255, 255, 0.85);
+            color: #17324f;
+            padding: 8px 18px;
+            border-radius: 40px;
+            font-size: 0.9rem;
+            backdrop-filter: blur(4px);
+            z-index: 100;
+            box-shadow: 0 4px 12px rgba(23, 78, 133, 0.15);
+        }
+
+        .global-unlock {
+            position: fixed;
+            bottom: 25px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #ef5350;
+            border: none;
+            color: white;
+            font-size: 0.9rem;
+            padding: 10px 20px;
+            border-radius: 40px;
+            cursor: pointer;
+            backdrop-filter: blur(4px);
+            z-index: 100;
+            font-weight: bold;
+            box-shadow: 0 4px 12px rgba(23, 78, 133, 0.25);
+            transition: 0.2s;
+        }
+
+        .global-unlock:hover { background: #e53935; transform: translateX(-50%) scale(1.03); }
+
+        @media (max-width: 700px) {
+            .slide-input { width: 40px; font-size: 0.8rem; }
+            .slide { padding: 1.5rem; }
+            .slide-content { padding: 1.5rem; }
+            h1 { font-size: 2.2rem; }
+            h2 { font-size: 1.5rem; }
+            p, li { font-size: 1rem; }
+            pre, .code-block { font-size: 0.8rem; }
+            .global-unlock { font-size: 0.7rem; padding: 6px 12px; bottom: 85px; }
+            .two-col, .three-col { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="presentation-container">
+    <div class="slides" id="slidesContainer"></div>
+
+    <div class="nav-controls">
+        <button class="nav-btn" id="prevBtn">◀ Назад</button>
+        <button class="nav-btn" id="nextBtn">Вперед ▶</button>
+    </div>
+    <button class="global-unlock" id="globalUnlockBtn">🔓 Показать все ответы (пароль)</button>
+    <div class="slide-number" id="slideCounter">
+        Слайд <input type="number" id="slideInput" class="slide-input" min="1" value="1" title="Введите номер слайда и нажмите Enter"> / <span id="totalSlidesSpan">1</span>
+    </div>
+</div>
+
+<script>
+    const slidesData = [
+        {
+            type: 'title',
+            title: '🧮 Мини-калькулятор',
+            subtitle: 'Практика',
+            badges: ['JavaScript', 'alert()', 'prompt()', 'Number()', 'Переменные']
+        },
+        {
+            type: 'content',
+            title: '🎯 Цель и задачи:',
+            content: `
+                <p>Цель: в рамках практического задания  предстоит разработать интерактивную программу-калькулятор, способную работать не только с числами, но и с текстовыми данными. </p>
+                <p>Задачи:</p>
+                <ul>
+                    <li>★ научиться выводить приветственные сообщения и результаты вычислений с помощью модального окна <code>alert()</code>;</li>
+                    <li>★ освоить получение пользовательского ввода через функцию <code>prompt()</code>;</li>
+                    <li>★ выработать навык хранения и обработки входных данных в переменных, объявленных через (<code>let</code>);</li>
+                    <li>★ научиться выполнять явное приведение типов через <code>Number()</code>, чтобы избежать конкатенации (склеивания) строк вместо арифметического сложения.</li>
+                </ul>
+                <p>📌 На первом этапе наш калькулятор будет уметь складывать два числа, введённых пользователем.</p>
+            `
+        },
+        {
+            type: 'content',
+            title: '🚀 Приступим.. Пошаговая инструкция',
+            content: `
+                <ol>
+                    <li>Создать документ.</li>
+                    <li>Вывести пользователю сообщение через <code>alert</code>:
+                        <div class="code-block">alert("А сейчас я покажу вам, как умею считать числа. Пока что я умею только складывать их");</div>
+                    </li>
+                    <li>Попросить пользователя ввести два числа с помощью <code>prompt</code>.</li>
+                    <li>Сложить полученные значения и выведи итоговый ответ пользователю.</li>
+                </ol>
+                <p>📌 На следующем слайде показано, как это должно выглядеть в браузере шаг за шагом.</p>
+            `
+        },
+        {
+            type: 'content',
+            title: '🖥️ Как это должно выглядеть в браузере',
+            content: `
+                <div class="grid-demo two-col">
+                    <div>
+                        <p><strong>1.</strong> Результат первого выражения через <code>alert</code></p>
+                    </div>
+                    <div class="dialog-mock">
+                        <div class="dialog-title">Подтвердите действие</div>
+                        <div class="dialog-text">А сейчас я покажу вам, как умею считать числа. Пока что я умею только складывать их</div>
+                        <div class="dialog-btns"><button class="dialog-btn-ok">ОК</button></div>
+                    </div>
+
+                    <div>
+                        <p><strong>2.</strong> Просим ввести слагаемые через <code>prompt</code></p>
+                    </div>
+                    <div class="dialog-mock">
+                        <div class="dialog-title">Подтвердите действие</div>
+                        <div class="dialog-text">Пожалуйста, введите первое слагаемое:</div>
+                        <input class="dialog-input" type="text" value="2" readonly>
+                        <div class="dialog-btns">
+                            <button class="dialog-btn-ok">ОК</button>
+                            <button class="dialog-btn-cancel">Отмена</button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <p><strong>3.</strong> Введем <code>2</code> и <code>10</code>, в итоге получим <code>12</code>.</p>
+                    </div>
+                    <div class="dialog-mock">
+                        <div class="dialog-title">Подтвердите действие</div>
+                        <div class="dialog-text">Твой ответ: 12</div>
+                        <div class="dialog-btns"><button class="dialog-btn-ok">ОК</button></div>
+                    </div>
+                </div>
+            `
+        },
+        {
+            type: 'content',
+            title: '💡 Полезные подсказки',
+            content: `
+                <p>Вот несколько подсказок, которые могут помочь:</p>
+                <ol>
+                    <li><strong>Не забудь объявить переменные!</strong> Используй ключевое слово <code>let</code> для создания переменных под первое число, второе число и результат.</li>
+                    <li><strong>Для того, чтобы положить значение введённых данных в твои переменные</strong>, используй выражение:
+                        <div class="code-block">a = prompt("Пожалуйста, введи первое слагаемое:");</div>
+                    </li>
+                    <li><strong>Не забудь указать тип переменных</strong>, которые используешь для хранения введённых данных. Иначе <code>"2" + "10"</code> превратится в <code>"210"</code>!
+                        <div class="code-block">otvet = Number(a) + Number(b);</div>
+                    </li>
+                </ol>
+                <p>📌 Функция <code>prompt()</code> всегда возвращает строку (<code>string</code>), поэтому <code>Number()</code> обязателен для арифметики.</p>
+            `
+        },
+        {
+            type: 'task',
+            title: '📝 Практика: Мини-калькулятор (сложение)',
+            task: `
+                <p>Напишите полный HTML-документ со встроенным тегом <code>&lt;script&gt;</code>, который реализует мини-калькулятор:</p>
+                <ul>
+                    <li>★ Выводит приветственное окно <code>alert</code> с текстом: <em>"А сейчас я покажу вам, как умею считать числа. Пока что я умею только складывать их"</em>.</li>
+                    <li>★ Запрашивает первое слагаемое через <code>prompt</code> и сохраняет его в переменную <code>a</code>.</li>
+                    <li>★ Запрашивает второе слагаемое через <code>prompt</code> и сохраняет его в переменную <code>b</code>.</li>
+                    <li>★ Вычисляет сумму чисел с приведением типов через <code>Number(a) + Number(b)</code> и сохраняет в переменную <code>otvet</code>.</li>
+                    <li>★ Выводит результат через <code>alert("Твой ответ: " + otvet)</code>.</li>
+                </ul>
+            `,
+            answer: `<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Мини-калькулятор</title>
+</head>
+<body>
+    <script>
+        alert("А сейчас я покажу вам, как умею считать числа. Пока что я умею только складывать их");
+
+        let a = prompt("Пожалуйста, введи первое слагаемое:");
+        let b = prompt("Пожалуйста, введи второе слагаемое:");
+
+        let otvet = Number(a) + Number(b);
+
+        alert("Твой ответ: " + otvet);
+    <\/script>
+</body>
+</html>`
+        },
+        {
+            type: 'task',
+            title: '🚀 Доп. задание: Прокачай калькулятор',
+            task: `
+                <p>Усложните ваш мини-калькулятор так, чтобы он выполнял сразу несколько операций над введёнными числами:</p>
+                <ul>
+                    <li>★ После ввода двух чисел <code>a</code> и <code>b</code> вычислите не только сумму, но и <strong>разность</strong> (<code>-</code>), <strong>произведение</strong> (<code>*</code>) и <strong>частное</strong> (<code>/</code>).</li>
+                    <li>★ Выведите все результаты пользователю в одном или нескольких окнах <code>alert</code>.</li>
+                    <li>★ Подумайте, что произойдёт, если пользователь введёт <code>0</code> в качестве второго числа при делении.</li>
+                </ul>
+            `,
+            answer: `<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Расширенный мини-калькулятор</title>
+</head>
+<body>
+    <script>
+        let a = Number(prompt("Введите первое число:"));
+        let b = Number(prompt("Введите второе число:"));
+
+        let sum = a + b;
+        let diff = a - b;
+        let mult = a * b;
+        let div = b !== 0 ? (a / b) : "На ноль делить нельзя!";
+
+        alert(
+            "Результаты вычислений:\n" +
+            "Сложение: " + sum + "\n" +
+            "Вычитание: " + diff + "\n" +
+            "Умножение: " + mult + "\n" +
+            "Деление: " + div
+        );
+    <\/script>
+</body>
+</html>`
+        },
+        {
+            type: 'title',
+            title: '🎉 Отличная работа!',
+            subtitle: 'Первый интерактивный мини-калькулятор на JavaScript!',
+            badges: ['JavaScript', 'alert', 'prompt', 'Number', 'Готово']
+        }
+    ];
+
+    const slidesContainer = document.getElementById('slidesContainer');
+
+    function renderSlides() {
+        slidesData.forEach((slide, index) => {
+            const slideDiv = document.createElement('div');
+            slideDiv.className = 'slide';
+            if (slide.type === 'title') {
+                slideDiv.classList.add('title-slide');
+                slideDiv.innerHTML = `
+                    <div class="slide-content">
+                        <h1>${slide.title}</h1>
+                        <div class="sub">${slide.subtitle || ''}</div>
+                        <div style="margin-top: 3rem; text-align: center;">
+                            ${(slide.badges || []).map(b => `<span class="badge">${b}</span>`).join('')}
+                        </div>
+                        <p style="margin-top: 3rem; text-align: center;">← → или кнопки для навигации</p>
+                    </div>
+                `;
+            } else if (slide.type === 'content') {
+                slideDiv.innerHTML = `
+                    <div class="slide-content">
+                        <h2>${slide.title}</h2>
+                        ${slide.content || ''}
+                    </div>
+                `;
+            } else if (slide.type === 'task') {
+                const answerId = `answer${index}`;
+                const escapedAnswer = (slide.answer || 'Ответ не указан.')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;');
+                slideDiv.innerHTML = `
+                    <div class="slide-content">
+                        <h2>${slide.title}</h2>
+                        <div class="task-card">
+                            <h3>${slide.title}</h3>
+                            <div>${slide.task}</div>
+                            <div class="answer-container">
+                                <div class="answer-label">
+                                    <span>🔐 Ответ (решение):</span>
+                                    <button class="unlock-btn" data-answer-id="${answerId}">Показать ответ</button>
+                                </div>
+                                <div id="${answerId}" class="answer-content">
+                                    <pre>${escapedAnswer}</pre>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+            slidesContainer.appendChild(slideDiv);
+        });
+    }
+
+    function normalizeCodeBlocks(root) {
+        root.querySelectorAll('.code-block, pre').forEach(el => {
+            const lines = el.textContent.split('\n');
+            while (lines.length && lines[0].trim() === '') lines.shift();
+            while (lines.length && lines[lines.length - 1].trim() === '') lines.pop();
+            if (lines.length) {
+                lines[0] = lines[0].replace(/^\s+/, '');
+            }
+            el.textContent = lines.join('\n');
+        });
+    }
+
+    const totalSlides = slidesData.length;
+    const STORAGE_KEY = 'miniCalculatorPresentationSlideIndex';
+    let currentIndex = 0;
+
+    const slideInput = document.getElementById('slideInput');
+    const totalSlidesSpan = document.getElementById('totalSlidesSpan');
+
+    function saveSlideIndex() {
+        try {
+            localStorage.setItem(STORAGE_KEY, String(currentIndex));
+        } catch (e) { }
+    }
+
+    function updateSlide() {
+        slidesContainer.style.transform = `translateX(${-currentIndex * 100}%)`;
+        slideInput.value = currentIndex + 1;
+        saveSlideIndex();
+    }
+
+    function nextSlide() {
+        if (currentIndex < totalSlides - 1) {
+            currentIndex++;
+            updateSlide();
+        }
+    }
+
+    function prevSlide() {
+        if (currentIndex > 0) {
+            currentIndex--;
+            updateSlide();
+        }
+    }
+
+    document.getElementById('nextBtn').addEventListener('click', nextSlide);
+    document.getElementById('prevBtn').addEventListener('click', prevSlide);
+
+    window.addEventListener('keydown', (e) => {
+        if (document.activeElement === slideInput) return;
+        if (e.key === 'ArrowRight') nextSlide();
+        if (e.key === 'ArrowLeft') prevSlide();
+    });
+
+    function goToSlide(n) {
+        n = parseInt(n, 10);
+        if (isNaN(n)) {
+            slideInput.value = currentIndex + 1;
+            return;
+        }
+        n = Math.min(Math.max(n, 1), totalSlides);
+        currentIndex = n - 1;
+        updateSlide();
+    }
+
+    slideInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            goToSlide(slideInput.value);
+            slideInput.blur();
+        } else if (e.key === 'Escape') {
+            slideInput.value = currentIndex + 1;
+            slideInput.blur();
+        }
+    });
+
+    slideInput.addEventListener('blur', () => {
+        goToSlide(slideInput.value);
+    });
+
+    slideInput.addEventListener('focus', () => {
+        slideInput.select();
+    });
+
+    function showAnswerWithPassword(answerElementId) {
+        const password = prompt("Введите пароль для просмотра ответа:");
+        if (password === "123") {
+            const answerDiv = document.getElementById(answerElementId);
+            if (answerDiv) {
+                answerDiv.classList.add("visible");
+                const btn = document.querySelector(`.unlock-btn[data-answer-id="${answerElementId}"]`);
+                if (btn) {
+                    btn.textContent = "✓ Ответ открыт";
+                    btn.disabled = true;
+                    btn.style.opacity = "0.6";
+                    btn.style.cursor = "default";
+                }
+            }
+        } else {
+            alert("Неверный пароль! Ответ не показан.");
+        }
+    }
+
+    const globalUnlockBtn = document.getElementById('globalUnlockBtn');
+    globalUnlockBtn.addEventListener('click', () => {
+        const password = prompt("Введите мастер-пароль для показа ВСЕХ ответов:");
+        if (password === "123") {
+            const allAnswerDivs = document.querySelectorAll('.answer-content');
+            let openedCount = 0;
+            allAnswerDivs.forEach(div => {
+                if (!div.classList.contains('visible')) {
+                    div.classList.add('visible');
+                    openedCount++;
+                }
+            });
+            const allBtns = document.querySelectorAll('.unlock-btn');
+            allBtns.forEach(btn => {
+                btn.textContent = "✓ Ответ открыт";
+                btn.disabled = true;
+                btn.style.opacity = "0.6";
+                btn.style.cursor = "default";
+            });
+            alert(`Открыто ${openedCount} ответов!`);
+        } else {
+            alert("Неверный пароль! Ответы не показаны.");
+        }
+    });
+
+    renderSlides();
+    normalizeCodeBlocks(slidesContainer);
+
+    totalSlidesSpan.textContent = totalSlides;
+
+    let savedIndex = NaN;
+    try {
+        savedIndex = parseInt(localStorage.getItem(STORAGE_KEY), 10);
+    } catch (e) { }
+
+    if (Number.isInteger(savedIndex) && savedIndex >= 0 && savedIndex < totalSlides) {
+        currentIndex = savedIndex;
+    }
+
+    updateSlide();
+
+    document.addEventListener('click', (e) => {
+        if (e.target.classList.contains('unlock-btn')) {
+            const answerId = e.target.getAttribute('data-answer-id');
+            if (answerId) {
+                const answerDiv = document.getElementById(answerId);
+                if (answerDiv && answerDiv.classList.contains('visible')) {
+                    alert("Ответ уже открыт!");
+                    return;
+                }
+                showAnswerWithPassword(answerId);
+            }
+        }
+    });
+</script>
+</body>
+</html>
